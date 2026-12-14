@@ -1,5 +1,7 @@
-from paylab_test.config import BASE_URL, PROVIDER_URL
 import httpx
+
+from paylab_test.config import BASE_URL, PROVIDER_URL
+
 
 def test_health_check():
     response = httpx.get(f"{BASE_URL}/health")
