@@ -1,29 +1,21 @@
 import httpx
+import pytest
 
-from paylab_test.config import BASE_URL
+from paylab_test.config import BASE_URL, USERS
 
 
-def test_alice_can_login():
+@pytest.mark.parametrize(
+    "username, expected_role",
+    [("alice", "customer"), ("bob", "customer"), ("admin", "admin")],
+)
+def test_login_return_role(username, expected_role):
     response = httpx.post(
         f"{BASE_URL}/auth/token",
-        json={"username": "alice", "password": "alice123"},
+        json={"username": username, "password": USERS[username]},
     )
 
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["token_type"] == "bearer"
-    assert body["role"] == "customer"
-    assert body["access_token"] != ""
-
-
-def test_admin_can_login():
-    response = httpx.post(
-        f"{BASE_URL}/auth/token",
-        json={"username": "admin", "password": "admin123"},
-    )
-
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert body["token_type"] == "bearer"
-    assert body["role"] == "admin"
+    assert body["role"] == expected_role
     assert body["access_token"] != ""
