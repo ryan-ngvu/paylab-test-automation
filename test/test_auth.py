@@ -8,7 +8,7 @@ from paylab_test.config import BASE_URL, USERS
     "username, expected_role",
     [("alice", "customer"), ("bob", "customer"), ("admin", "admin")],
 )
-def test_login_return_role(username, expected_role):
+def test_login_returns_role(username, expected_role):
     response = httpx.post(
         f"{BASE_URL}/auth/token",
         json={"username": username, "password": USERS[username]},
@@ -19,3 +19,36 @@ def test_login_return_role(username, expected_role):
     assert body["token_type"] == "bearer"
     assert body["role"] == expected_role
     assert body["access_token"] != ""
+
+
+@pytest.mark.parametrize(
+    "username, password",
+    [("alice", "customer"), ("bob222", "customer"), ("admin", "")],
+    ids=["wrong_password", "unknown_user", "empty_password"],
+)
+def test_bad_credentials(username, password):
+    response = httpx.post(
+        f"{BASE_URL}/auth/token",
+        json={"username": username, "password": password},
+    )
+
+    assert response.status_code == 401, response.text
+    body = response.json()
+    assert body["error"] == "invalid_credentials"
+    assert body["message"] == "Invalid username or password"
+    assert "access_token" not in body
+
+
+def test_login_rejects_unknown_fields():
+    response = httpx.post(
+        f"{BASE_URL}/auth/token",
+        json={"username": "alice", "password": "alice123", "extra_field": "value"},
+    )
+
+    assert response.status_code == 422, response.text
+    body = response.json()
+    error = body["details"][0]
+    assert body["error"] == "validation_error"
+    assert body["message"] == "Request validation failed"
+    assert error["loc"] == ["body", "extra_field"]
+    assert error["type"] == "extra_forbidden"
