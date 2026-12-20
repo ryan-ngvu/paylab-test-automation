@@ -52,3 +52,8 @@ def test_login_rejects_unknown_fields():
     assert body["message"] == "Request validation failed"
     assert error["loc"] == ["body", "extra_field"]
     assert error["type"] == "extra_forbidden"
+
+
+def test_alice_can_list_orders(alice):
+    response = alice.get("/orders")
+    assert response.status_code == 200, response.text
