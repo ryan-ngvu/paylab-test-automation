@@ -39,3 +39,13 @@ def admin():
 def products():
     response = httpx.get(f"{BASE_URL}/products")
     return response.json()["items"]
+
+
+@pytest.fixture
+def bob_order(bob):
+    response = bob.post(
+        "/orders",
+        json={"items": [{"sku": "SKU-001", "qty": 1}]},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["order_id"]

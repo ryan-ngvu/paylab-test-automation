@@ -57,3 +57,19 @@ def test_login_rejects_unknown_fields():
 def test_alice_can_list_orders(alice):
     response = alice.get("/orders")
     assert response.status_code == 200, response.text
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Authorization": "Bearer invalid_token"},
+        {"Authorization": "Basic sadasdasd"},
+        {},
+    ],
+    ids=["garbage_token", "wrong_scheme", "no_header"],
+)
+def test_requests_without_valid_token_are_rejected(headers):
+    response = httpx.get(f"{BASE_URL}/orders", headers=headers)
+
+    assert response.status_code == 401, response.text
+    assert response.json()["error"] == "unauthorized"
