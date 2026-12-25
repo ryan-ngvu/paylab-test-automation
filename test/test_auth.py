@@ -73,3 +73,29 @@ def test_requests_without_valid_token_are_rejected(headers):
 
     assert response.status_code == 401, response.text
     assert response.json()["error"] == "unauthorized"
+
+
+def test_customer_cannot_list_vouchers(alice):
+    response = alice.get("/vouchers")
+
+    assert response.status_code == 403, response.text
+    assert response.json()["error"] == "forbidden"
+
+
+@pytest.mark.parametrize(
+    "suffix", ["", "/payments", "/refunds"], ids=["order", "payments", "refunds"]
+)
+def test_customer_cannot_see_other_customers_orders(alice, bob_order, suffix):
+    response = alice.get(f"/orders/{bob_order}{suffix}")
+
+    assert response.status_code == 404, response.text
+    assert response.json()["error"] == "not_found"
+
+
+def test_admin_can_read_any_order(admin, bob_order):
+    response = admin.get(f"/orders/{bob_order}")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["order_id"] == bob_order
+    assert body["customer"] == "bob"
