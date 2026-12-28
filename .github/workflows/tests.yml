@@ -1,0 +1,37 @@
+name: PayLab API tests
+
+on: [push, pull_request]
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out my tests
+        uses: actions/checkout@v4
+
+      - name: Check out PayLab (SUT)
+        uses: actions/checkout@v4
+        with:
+          repository: ryan-ngvu/sample_api_for_testing
+          path: sut
+
+      - name: Start PayLab
+        run: make up
+        working-directory: sut
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check
+
+      - name: Run tests
+        run: uv run pytest -v
+
+
+      - name: PayLab logs (only on failure)
+        if: failure()
+        run: docker compose logs
+        working-directory: sut
